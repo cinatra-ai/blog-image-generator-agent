@@ -130,16 +130,48 @@ test("the brand-voice check takes the pick by the slot's own input name, as text
   }
 });
 
-test("the post context still reaches the image step from its own resolution step", () => {
-  const edge = oas.data_flow_connections.find(
-    (e) =>
-      e.source_node.$component_ref === "context_imagePromptContext" &&
-      e.destination_node.$component_ref === "generate",
+test("the post slot is declared only too: core's loader puts its context step in front of the flow", () => {
+  // Neither slot carries a resolution subflow of its own: core injects both at mount,
+  // with the ids of its own grammar, so no marker and no copied subflow is in this file.
+  const markers = Object.values(refs).filter((c) =>
+    /-context-resolution-for-/.test(c?.metadata?.cinatra?.purpose ?? ""),
   );
-  assert.ok(edge, "the imagePromptContext resolution no longer feeds the generate step");
-  assert.equal(edge.source_output, "contextSlotBindings");
-  assert.equal(edge.destination_input, "imagePromptContextContextSlotBindings");
+  assert.deepEqual(markers.map((c) => c.id), []);
+  for (const id of Object.keys(refs)) {
+    assert.doesNotMatch(id, /^(context_|context-.*-subflow$|ctx-)/, `${id} is a copy of core's context step`);
+  }
+  const slot = slots.find((s) => s.slotId === "imagePromptContext");
+  assert.ok(slot, "no context slot `imagePromptContext` is declared");
+  assert.equal(slot.selectionMode, "interactive");
+});
+
+test("the post context still reaches the image step, by the input the loader feeds", () => {
+  // The loader wires the injected step's `contextSlotBindings` output to the executable
+  // node that takes `<slotId>ContextSlotBindings` (two slots: the bare name is refused).
+  // Nothing in this file feeds that input: the injected step does.
+  const input = refs.generate.inputs.find((i) => i.title === "imagePromptContextContextSlotBindings");
+  assert.ok(input, "the generate step takes no imagePromptContext input");
+  const feeding = oas.data_flow_connections.filter(
+    (e) => e.destination_node.$component_ref === "generate" && e.destination_input === "imagePromptContextContextSlotBindings",
+  );
+  assert.deepEqual(feeding, [], "the loader wires this input; an edge here would be refused as a double wiring");
   assert.match(refs.generate.data.user, /\{\{ imagePromptContextContextSlotBindings \}\}/);
+});
+
+test("the two context pauses keep their order: brand voice first, then the post context", () => {
+  // The loader puts the injected context steps in front of the flow in the order the slots
+  // are DECLARED (cinatra `docker/wayflow/context_subflow_injection.py`, `_inject_into_definition`:
+  // `pending` keeps the declaration order and each step is chained after the one before).
+  // Before the post slot's own copy went, the mounted run paused for the brand voice first
+  // (injected in front of the flow) and then for the post context (the copy sat behind it).
+  // Declaring `brandVoice` first keeps exactly that order.
+  assert.deepEqual(
+    slots.map((s) => s.slotId),
+    ["brandVoice", "imagePromptContext"],
+  );
+  // And the first step of the flow itself runs right after both pauses.
+  const fromStart = oas.control_flow_connections.filter((e) => e.from_node.$component_ref === "start");
+  assert.deepEqual(fromStart.map((e) => e.to_node.$component_ref), ["brand_voice_wrap"]);
 });
 
 test("the read step reads the picked brand voice's text through the host's content read, bound to the brand-voice type", () => {
@@ -198,5 +230,5 @@ test("the image step writes from the brand voice's text, after it is checked", (
   assert.doesNotMatch(refs.generate.data.user + refs.generate.data.system, /brandVoiceContextSlotBindings/);
   const into = (id) => oas.control_flow_connections.filter((e) => e.to_node.$component_ref === id).map((e) => e.from_node.$component_ref);
   assert.deepEqual(into("generate"), ["brand_voice_text_branch"], "the generate step runs right after the text's check");
-  assert.deepEqual(into("brand_voice_wrap"), ["context_imagePromptContext"], "the check runs after the step's own context");
+  assert.deepEqual(into("brand_voice_wrap"), ["start"], "the check is the flow's first step; core's two context steps run in front of it");
 });
