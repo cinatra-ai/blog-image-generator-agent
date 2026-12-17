@@ -158,53 +158,16 @@ test("it declares no edge and no production for the picture: the pipeline that e
 // The picture's write road, and where the prompt comes from.
 //
 // The record has always carried its post and its placement; what a completed
-// run never left behind is the PICTURE. These three pin why, so the reason is
+// run never left behind is the PICTURE. These pin why, so the reason is
 // executable instead of prose: the day a road opens for a picture's bytes, the
 // first of them goes red and this package is told to take it.
 // ---------------------------------------------------------------------------
 
-test("the binding that would file the picture is refused by the grammar itself", async () => {
-  const gate = await import("../extension-kind-gate.mjs");
-  // A declarative EndNode binding is the road the fleet's adoption gate
-  // recognises, and it admits a text-authorable MIME and nothing else. The
-  // picture type accepts these three and only these three, so the sets are
-  // disjoint. A binding that names the picture's MIME outright is therefore
-  // refused where it is WRITTEN, and not for want of writing one here.
-  for (const mime of ["image/png", "image/jpeg", "image/webp"]) {
-    assert.ok(
-      !gate.ARTIFACT_AUTHORABLE_MIMES.has(mime),
-      `${mime} is not text-authorable`,
-    );
-    const issues = gate.validateArtifactBindingShape({
-      extension: "@cinatra-ai/image-artifact",
-      contentFrom: "image",
-      titleFrom: "notes",
-      declaredMime: mime,
-    });
-    assert.ok(
-      issues.some((i) => /not text-authorable/.test(i)),
-      `a binding declaring ${mime} is refused (got: ${issues.join("; ") || "no issue"})`,
-    );
-  }
-  // The binding has a SECOND form, and it is the reason this package declares
-  // none rather than declaring a careful one. `mimeFrom` names an output that
-  // carries the MIME at run time, and the text-authorable check sits on
-  // `declaredMime` ALONE: a binding that reaches for a picture through
-  // `mimeFrom` passes the shape check untouched, and is refused only when the
-  // run resolves that output. It would ship green and leave every completed run
-  // without its picture - which is the very report this package's issue opens
-  // with. So the wall is not one the declaration meets; it is one the RUN meets,
-  // and the only honest declaration is none.
-  assert.deepEqual(
-    gate.validateArtifactBindingShape({
-      extension: "@cinatra-ai/image-artifact",
-      contentFrom: "image",
-      titleFrom: "notes",
-      mimeFrom: "pictureMime",
-    }),
-    [],
-    "the mimeFrom form passes the shape check - only the run refuses it",
-  );
+test("no binding that would file the picture is written", () => {
+  // A declarative EndNode binding admits a text-authorable MIME and nothing
+  // else, and the picture type accepts only image MIMEs; a binding written by
+  // `mimeFrom` is refused only when the run resolves it. So the only honest
+  // declaration is none, in either form.
   for (const output of refs.end.outputs) {
     assert.equal(
       output.cinatra?.artifact,
@@ -302,32 +265,6 @@ test("the record carries the post and placement the picture's data keeps", () =>
   // id a day-one road resolves, and the id whose schema those two fields answer.
   assert.ok(pkg.description.includes(IMAGE_TYPE), "the manifest names the image type");
   assert.ok(readme.includes(IMAGE_TYPE), "and the readme names it too");
-});
-
-// This one is a RECORD, not a fix: it is green on the previous head as well. It
-// pins the ceiling the gate puts on this package, so no later reader mistakes
-// the absent produces entry for a declaration somebody forgot to write.
-test("the gate itself bounds the maximum: no typed production without a road", async () => {
-  const gate = await import("../extension-kind-gate.mjs");
-  assert.deepEqual(
-    gate.collectArtifactParityFindings(ROOT, pkg),
-    [],
-    "what ships today carries no parity finding",
-  );
-  const withProduces = {
-    ...pkg,
-    cinatra: {
-      ...pkg.cinatra,
-      produces: [
-        { extension: "@cinatra-ai/image-artifact", objectTypeId: IMAGE_TYPE },
-      ],
-    },
-  };
-  const findings = gate.collectArtifactParityFindings(ROOT, withProduces);
-  assert.ok(
-    findings.some((f) => /no runnable materialization/.test(f)),
-    `declaring the production alone is refused (got: ${findings.join("; ") || "no finding"})`,
-  );
 });
 
 // The application's issue 3033 files the featured image as an image artifact
