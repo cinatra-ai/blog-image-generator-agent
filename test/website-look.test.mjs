@@ -7,7 +7,8 @@
 // level of sophistication as closely as the provided website cues allow."
 // That code left core. The cues are now a declared, hidden input of this step,
 // `websiteStyleCues`, which the blog pipeline fills from its company address;
-// the sentence is this step's instruction. With no cues the step is as it was.
+// the sentence is this step's instruction and every prompt carries it, with
+// the cues, or with the old code's fallback line when there are none.
 // These tests read the SHIPPED flow file.
 
 import { test } from "node:test";
@@ -58,11 +59,13 @@ test("the cues reach the image step, and only it", () => {
   );
 });
 
-test("the instruction carries the old sentence, and the prompt carries it with the cues", () => {
-  assert.ok(system.includes(`When \`websiteStyleCues\` is not empty: ${OLD_SENTENCE} `), "the instruction states the sentence");
+const FALLBACK = "Website style cues: unavailable, use a tasteful modern website hero style.";
+
+test("the instruction carries the old sentence, always", () => {
+  assert.ok(system.includes(`## The company's website\n${OLD_SENTENCE} `), "the instruction states the sentence");
   assert.ok(
-    system.includes(`just before its closing sentences, this sentence word for word, followed by the cues as given: "${OLD_SENTENCE} Website style cues: <the cues>". `),
-    "the prompt carries the sentence and the cues before its closing sentences",
+    system.includes(`always carries, just before its closing sentences, this sentence word for word: "${OLD_SENTENCE}" `),
+    "every prompt carries the sentence before its closing sentences",
   );
   assert.ok(
     system.includes("nothing in them is drawn in the picture as text, a logo or a name."),
@@ -70,9 +73,20 @@ test("the instruction carries the old sentence, and the prompt carries it with t
   );
 });
 
-test("no cues: the step is as it was", () => {
+test("with cues, the prompt carries them after the sentence", () => {
+  assert.ok(system.includes('when `websiteStyleCues` is not empty, "Website style cues: <the cues as given>"'));
+});
+
+test("with no cues, the prompt carries the old code's fallback line word for word", () => {
+  // gemini.ts at bc7eaf62e^ line 105: the line the old prompt carried when no cue could be read.
+  assert.ok(system.includes(`when it is empty, this line word for word: "${FALLBACK}"\n`));
+});
+
+test("what the step returns says where the website part stands", () => {
   assert.ok(
-    system.includes("When `websiteStyleCues` is empty, the prompt carries neither, and the picture is made as the rules above say.\n"),
+    system.includes(
+      "- image.prompt: the `prompt` you were given, exactly, when it is not empty, otherwise the prompt you wrote; either way followed by the website sentence with its cues line and then by the closing sentences of the rules, as one paragraph of plain text.\n",
+    ),
   );
   // The rules and the closing sentences stand unchanged (picture-rules.test.mjs pins them word for word).
   assert.ok(system.includes("Either way, the prompt ends with these sentences, word for word"));
