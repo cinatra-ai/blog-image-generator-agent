@@ -1149,8 +1149,9 @@
         "cinatra": {
           "riskClass": "read_only",
           "requiresApproval": false,
+          "tools": [],
           "packageName": "@cinatra-ai/blog-image-generator-agent",
-          "description": "Single ApiNode bridge invocation that settles the featured image of the supplied draft post - its placement, the post it belongs to, the prompt it is made from and its alternative text. The picture bytes are not filed by this agent: the blog pipeline that embeds it files the picture as an image artifact, with the record's post and placement on its data. Empty toolbox list; strict JSON answer {image:{placement,post,prompt,altText}, notes}."
+          "description": "Single ApiNode bridge invocation that settles the featured image of the supplied draft post - its placement, the post it belongs to, the prompt it is made from and its alternative text. The picture bytes are not filed by this agent: the blog pipeline that embeds it files the picture as an image artifact, with the record's post and placement on its data. Empty toolbox list and an empty tool list (metadata.cinatra.tools), so the step is offered no tool; strict JSON answer {image:{placement,post,prompt,altText}, notes}."
         }
       }
     },

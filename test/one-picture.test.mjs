@@ -281,3 +281,62 @@ test("the manifest, the flow and the readme name the retired blog image extensio
     );
   }
 });
+
+// ---------------------------------------------------------------------------
+// The step's tool offer (cinatra-ai/cinatra#6431). A model step that declares no
+// tool list is offered the whole toolbox at run time. The step here makes no tool
+// call (its text says so, and the picture is not made by a tool), so it declares
+// the empty list, which the run reads as "this step is offered no tool".
+// ---------------------------------------------------------------------------
+const TEMPLATE = /\{\{[\s\S]*?\}\}|\{#[\s\S]*?#\}/g;
+const SNAKE_NAME = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
+const CALLED_NAME = /\b([A-Za-z_][A-Za-z0-9_]*)\(/g;
+const stringsOf = (v, out = []) => {
+  if (typeof v === "string") out.push(v);
+  else if (Array.isArray(v)) for (const x of v) stringsOf(x, out);
+  else if (v && typeof v === "object") for (const x of Object.values(v)) stringsOf(x, out);
+  return out;
+};
+// The tool-shaped names in a step's call data, template slots left out.
+const namesIn = (step) => {
+  const names = new Set();
+  for (const raw of stringsOf(step.data ?? {})) {
+    const text = raw.replace(TEMPLATE, " ");
+    for (const m of text.matchAll(SNAKE_NAME)) names.add(m[0]);
+    for (const m of text.matchAll(CALLED_NAME)) names.add(m[1]);
+  }
+  if (typeof step.data?.tool === "string") names.add(step.data.tool);
+  return [...names].sort();
+};
+
+test("every model step declares the tools it may use, in the form the run reads, and the list is exactly the tools its call names: here none (red: a model step with no list, a list that holds a tool its text does not name, a duplicate, a blank, a name with a space or a capital)", () => {
+  const modelSteps = Object.entries(refs).filter(
+    ([, c]) => c.component_type === "ApiNode" && /\/api\/llm-bridge$/.test(c.url ?? ""),
+  );
+  assert.deepEqual(modelSteps.map(([id]) => id), ["generate"]);
+  for (const [id, step] of modelSteps) {
+    const cinatra = step.metadata?.cinatra ?? {};
+    assert.ok(Object.hasOwn(cinatra, "tools"), `${id} declares metadata.cinatra.tools`);
+    const list = cinatra.tools;
+    assert.ok(Array.isArray(list), `${id}: the list is a list`);
+    for (const name of list) {
+      assert.equal(typeof name, "string", `${id}: an entry is text`);
+      assert.notEqual(name.trim(), "", `${id}: an entry is not blank`);
+      assert.ok(!/\s/.test(name), `${id}: ${name} holds no space`);
+      assert.equal(name, name.toLowerCase(), `${id}: ${name} is lower case`);
+    }
+    assert.equal(new Set(list).size, list.length, `${id}: no name twice`);
+    assert.deepEqual([...list].sort(), namesIn(step), `${id}: the list is exactly the tools its call names`);
+  }
+});
+
+test("the generate step is offered no tool: an empty list, no toolbox, and no tool named in its text", () => {
+  const generate = refs.generate;
+  assert.deepEqual(generate.metadata.cinatra.tools, []);
+  assert.deepEqual(generate.data.toolbox_ids, []);
+  assert.ok(!Object.hasOwn(generate.metadata.cinatra, "toolboxes"));
+  assert.deepEqual(namesIn(generate), []);
+  assert.deepEqual(pkg.cinatra.consumes, []);
+  assert.deepEqual(pkg.cinatra.toolAccess, []);
+  assert.match(generate.data.system, /Do NOT call any MCP tool/);
+});
