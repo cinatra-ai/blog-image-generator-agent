@@ -12,6 +12,8 @@ Two context slots let you attach material before the image is settled: `brandVoi
 
 This package replaces `@cinatra-ai/blog-image-prompt-agent`, which wrote lists of image prompts. That package is retired. The agent writes its own prompt, unless a caller hands one in the optional, hidden `prompt` input.
 
+The picture follows the same rules on both roads: one original landscape 16:9 hero image in a clean, modern, editorial website style; no text, letters, logos, interface screenshots, watermarks or split-panel layouts; no named people, podcast guests, speakers or recognizable brands from the post. The prompt ends with one sentence that states these rules, so they go with it to the picture.
+
 For local development, run `node extension-kind-gate.mjs --package-root .` and `npm test`; no build step.
 
 ## Works with
