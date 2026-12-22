@@ -35,7 +35,7 @@ const CLOSING =
 
 // The sha-256 of the step's `data` (instruction, turn, model choice), keys in
 // sorted order. The blog pipeline's test pins the same value for its copy.
-const INSTRUCTION_SHA256 = "170aeb1a6e72fbdb3fd8666a8257e6031c6cca62c718e79c03c84316db808e8b";
+const INSTRUCTION_SHA256 = "d5f2f3cd40270c8bdb22f6269b2a1bdfbde3982b845bab156c78f3bf2a3d07f9";
 
 /** A JSON value with every object's keys in sorted order, as one string. */
 function canonical(value) {
