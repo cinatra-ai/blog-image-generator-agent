@@ -287,6 +287,7 @@ test("the manifest, the flow and the readme name the retired blog image extensio
 // tool list is offered the whole toolbox at run time. The step here makes no tool
 // call (its text says so, and the picture is not made by a tool), so it declares
 // the empty list, which the run reads as "this step is offered no tool".
+// Since cinatra-ai/blog-image-generator-agent#23 the list holds exactly the read tool of its context slot.
 // ---------------------------------------------------------------------------
 const TEMPLATE = /\{\{[\s\S]*?\}\}|\{#[\s\S]*?#\}/g;
 const SNAKE_NAME = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
@@ -330,13 +331,19 @@ test("every model step declares the tools it may use, in the form the run reads,
   }
 });
 
-test("the generate step is offered no tool: an empty list, no toolbox, and no tool named in its text", () => {
+test("the generate step is offered one tool, the read tool of its context slot: a list of exactly artifact_representation_get, no toolbox, no other tool named in its text (cinatra-ai/blog-image-generator-agent#23)", () => {
   const generate = refs.generate;
-  assert.deepEqual(generate.metadata.cinatra.tools, []);
+  assert.deepEqual(generate.metadata.cinatra.tools, ["artifact_representation_get"]);
   assert.deepEqual(generate.data.toolbox_ids, []);
   assert.ok(!Object.hasOwn(generate.metadata.cinatra, "toolboxes"));
-  assert.deepEqual(namesIn(generate), []);
+  assert.deepEqual(namesIn(generate), ["artifact_representation_get"]);
+  assert.ok(
+    Object.hasOwn(generate.data, "imagePromptContextContextSlotBindings") ||
+      /imagePromptContextContextSlotBindings/.test(generate.data.user + generate.data.system),
+    "the step consumes the imagePromptContext slot answer",
+  );
   assert.deepEqual(pkg.cinatra.consumes, []);
   assert.deepEqual(pkg.cinatra.toolAccess, []);
-  assert.match(generate.data.system, /Do NOT call any MCP tool/);
+  assert.match(generate.data.system, /Do NOT call any other MCP tool/);
+  assert.match(generate.data.system, /read the content of a reference with `artifact_representation_get`/);
 });
