@@ -202,3 +202,12 @@ test("the steps run in this order and hand on these values", () => {
     "start.websiteStyleCues > generate.websiteStyleCues",
   ]);
 });
+
+// The picture is filed by the flow that embeds this agent, so no output of the end
+// step carries any declaration of the application.
+test("the end step's outputs bind nothing", () => {
+  assert.deepEqual(
+    refs.end.outputs.filter((entry) => Object.hasOwn(entry, "cinatra")).map((entry) => entry.title),
+    [],
+  );
+});
